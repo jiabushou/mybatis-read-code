@@ -29,10 +29,18 @@ public class ParameterMapping {
 
   private Configuration configuration;
 
+  // 属性名 预编译的sql中要传入的参数的属性名 可以理解为#{var}中的var
   private String property;
-  private ParameterMode mode;
+
+  // 属性对性的Java类型
   private Class<?> javaType = Object.class;
+
+  // 属性对应的JDBC类型
   private JdbcType jdbcType;
+
+  private ParameterMode mode;
+
+
   private Integer numericScale;
   private TypeHandler<?> typeHandler;
   private String resultMapId;

@@ -36,8 +36,22 @@ public interface StatementHandler {
 
   void batch(Statement statement) throws SQLException;
 
+  /**
+   * 预编译+设置完参数后调用
+   * @param statement
+   * @return
+   * @throws SQLException
+   */
   int update(Statement statement) throws SQLException;
 
+  /**
+   * 预编译+设置完参数后调用
+   * @param statement
+   * @param resultHandler
+   * @return
+   * @param <E>
+   * @throws SQLException
+   */
   <E> List<E> query(Statement statement, ResultHandler resultHandler) throws SQLException;
 
   <E> Cursor<E> queryCursor(Statement statement) throws SQLException;

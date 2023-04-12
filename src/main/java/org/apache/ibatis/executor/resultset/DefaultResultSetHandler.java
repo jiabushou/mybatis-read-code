@@ -182,6 +182,14 @@ public class DefaultResultSetHandler implements ResultSetHandler {
     }
   }
 
+  /**
+   * [F.1]
+   *
+   * 将JDBC原生的resultSet 根据映射关系  转成Java里的对象
+   * @param stmt
+   * @return
+   * @throws SQLException
+   */
   //
   // HANDLE RESULT SETS
   //
@@ -189,22 +197,31 @@ public class DefaultResultSetHandler implements ResultSetHandler {
   public List<Object> handleResultSets(Statement stmt) throws SQLException {
     ErrorContext.instance().activity("handling results").object(mappedStatement.getId());
 
+    // 重点:最终返回给终端操作的对象
     final List<Object> multipleResults = new ArrayList<>();
 
+    // 循环用的中间变量 表示映射到第几个属性
     int resultSetCount = 0;
     ResultSetWrapper rsw = getFirstResultSet(stmt);
 
+    // 获取结果映射关系 mappedStatement是xml上的一个CRUD节点
     List<ResultMap> resultMaps = mappedStatement.getResultMaps();
     int resultMapCount = resultMaps.size();
+    // 校验: 当存在查询结果 但 却没有映射关系时 报错
     validateResultMapsCount(rsw, resultMapCount);
+    // 遍历每个映射关系进行映射处理 生成结果对象放到multipleResults(会发现其中用的泛型是通用的Object)
     while (rsw != null && resultMapCount > resultSetCount) {
+      // 获取映射关系
       ResultMap resultMap = resultMaps.get(resultSetCount);
+      // 赋值 [G.5]
       handleResultSet(rsw, resultMap, multipleResults, null);
+      // 获取下一个resultSet
       rsw = getNextResultSet(stmt);
       cleanUpAfterHandlingResultSet();
       resultSetCount++;
     }
 
+    // 没看懂？？？
     String[] resultSets = mappedStatement.getResultSets();
     if (resultSets != null) {
       while (rsw != null && resultSetCount < resultSets.length) {
@@ -256,6 +273,11 @@ public class DefaultResultSetHandler implements ResultSetHandler {
     return rs != null ? new ResultSetWrapper(rs, configuration) : null;
   }
 
+  /**
+   *
+   * @param stmt
+   * @return
+   */
   private ResultSetWrapper getNextResultSet(Statement stmt) {
     // Making this method tolerant of bad JDBC drivers
     try {
@@ -296,6 +318,14 @@ public class DefaultResultSetHandler implements ResultSetHandler {
     }
   }
 
+  /**
+   *
+   * @param rsw
+   * @param resultMap 映射关系
+   * @param multipleResults
+   * @param parentMapping
+   * @throws SQLException
+   */
   private void handleResultSet(ResultSetWrapper rsw, ResultMap resultMap, List<Object> multipleResults,
       ResultMapping parentMapping) throws SQLException {
     try {

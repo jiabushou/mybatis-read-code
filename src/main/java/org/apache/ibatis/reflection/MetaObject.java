@@ -32,8 +32,13 @@ import org.apache.ibatis.reflection.wrapper.ObjectWrapperFactory;
  */
 public class MetaObject {
 
+  // 原始的对象
   private final Object originalObject;
+
+  // 对原始对象的一个包装
   private final ObjectWrapper objectWrapper;
+
+  //ObjectFactory  ObjectWrapperFactory 这两个属性基本不用，因为在Mybatis中都找不到ObjectWrapperFactory的有效实现类
   private final ObjectFactory objectFactory;
   private final ObjectWrapperFactory objectWrapperFactory;
   private final ReflectorFactory reflectorFactory;

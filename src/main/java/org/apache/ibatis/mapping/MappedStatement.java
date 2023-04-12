@@ -33,20 +33,45 @@ import org.apache.ibatis.session.Configuration;
  */
 public final class MappedStatement {
 
+  // 该Mapper.xml的绝对路径
   private String resource;
+
+  //mybatis所有的配置
   private Configuration configuration;
+
+  // 执行的方法所在的路径
   private String id;
+
   private Integer fetchSize;
+
+  //SQL超时时间
   private Integer timeout;
+
+  //Statement的类型，STATEMENT/PREPARE/CALLABLE
   private StatementType statementType;
+
+  //结果集类型，FORWARD_ONLY/SCROLL_SENSITIVE/SCROLL_INSENSITIVE
   private ResultSetType resultSetType;
+
+  /**
+   * 里面存储着解析出来的SQL 是真正表示SQL的字段,SqlSource接口就一个方法,即:getBoundSql
+   *
+   * 负责根据用户传递的parameterObject，动态地生成SQL语句，将信息封装到BoundSql对象中，并返回。
+   *
+   * 这里这个sqlsouce还含着另一个sqlsource, 前者一般是rawsqlsource,后者则均为staticsqlsource
+   */
   private SqlSource sqlSource;
   private Cache cache;
   private ParameterMap parameterMap;
+  /**
+   * 存储数据库查询结果 与 程序中的数据的映射关系
+   */
   private List<ResultMap> resultMaps;
   private boolean flushCacheRequired;
   private boolean useCache;
   private boolean resultOrdered;
+
+  //SQL类型，INSERT/SELECT/DELETE
   private SqlCommandType sqlCommandType;
   private KeyGenerator keyGenerator;
   private String[] keyProperties;
@@ -56,6 +81,8 @@ public final class MappedStatement {
   private Log statementLog;
   private LanguageDriver lang;
   private String[] resultSets;
+
+  //多结果集时
   private boolean dirtySelect;
 
   MappedStatement() {
@@ -316,7 +343,22 @@ public final class MappedStatement {
     return resultSets;
   }
 
+  /**
+   * 上述方法主要是对动态标签的解析，获取完全可执行的sql。对#{ }字符解析，将其替换成？，最后均包装成域表达式供PrepareStatement调用。
+   *
+   * 解析后的sql保存在sql对象中；
+   * 请求参数保存在parameterObject对象中；
+   * #{ }key属性以及相对应的参数映射，
+   * -----比如javaType，jdbcType等信息均保存至BoundSql的parameterMapping属性中。
+   * -----供最后的域表达式对象PrepareStatement赋值使用。
+   *
+   * 注:本质还是调用sqlSource接口的getBoundSql方法
+   * @param parameterObject 该对象为sql执行的参数。也就是我们传入的参数。
+   *                        "因为使用了@param注解，故有两种方式(应该是指#{}/${})可以获取到value的值"--知识点@Param注解
+   * @return BoundSql 解析后的SQL对象,其中的sql对象是对动态标签解析后的完全可执行的sql
+   */
   public BoundSql getBoundSql(Object parameterObject) {
+    // 调用内部属性sqlSource的getBoundSql方法
     BoundSql boundSql = sqlSource.getBoundSql(parameterObject);
     List<ParameterMapping> parameterMappings = boundSql.getParameterMappings();
     if (parameterMappings == null || parameterMappings.isEmpty()) {

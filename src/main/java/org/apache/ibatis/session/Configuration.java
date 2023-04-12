@@ -97,20 +97,53 @@ import org.apache.ibatis.type.TypeHandler;
 import org.apache.ibatis.type.TypeHandlerRegistry;
 
 /**
+ * Mybatis在启动时读取配置文件mybatis-config.xml并进行解析,配置文件当中的信息均存储在Configuration对象当中
+ *
+ * 其它说法：
+ * mybatis会在启动时读取所有的配置文件，然后加载到内存中，Configuration对象就是承载整个配置的类。
+ *
+ * 初始化基础配置 比如MyBatis的别名等，一些重要的类型对象，如插件，映射器,
+ * ObjectFactory和typeHandler对象，MyBatis所有的配置信息都维持在Configuration对象之中
+ *
  * @author Clinton Begin
  */
 public class Configuration {
 
+  /**
+   * MyBatis 可以配置成适应多种环境，这种机制有助于将 SQL 映射应用于多种数据库之中,
+   * 比如设置不同的开发、测试、线上配置，在每个配置中可以配置事务管理器和数据源对象.
+   */
   protected Environment environment;
 
+  //允许在嵌套语句中使用分页（RowBounds）。如果允许使用则设置为false
   protected boolean safeRowBoundsEnabled;
+
+  //允许在嵌套语句中使用分页（ResultHandler）。如果允许使用则设置为false
   protected boolean safeResultHandlerEnabled = true;
+
+  //是否开启自动驼峰命名规则（camel case）映射，即从经典数据库列名 A_COLUMN 到经典 Java 属性名 aColumn 的类似映射
   protected boolean mapUnderscoreToCamelCase;
+
+  //当开启时，任何方法的调用都会加载该对象的所有属性。否则，每个属性会按需加载（参考lazyLoadTriggerMethods).
   protected boolean aggressiveLazyLoading;
+
+  //是否允许单一语句返回多结果集（需要兼容驱动）
   protected boolean multipleResultSetsEnabled = true;
+
+  //允许 JDBC 支持自动生成主键，需要驱动兼容。 如果设置为 true 则这个设置强制使用自动生成主键，尽管一些驱动不能兼容但仍可正常工作（比如 Derby）。
   protected boolean useGeneratedKeys;
+
+  //使用列标签代替列名。不同的驱动在这方面会有不同的表现， 具体可参考相关驱动文档或通过测试这两种不同的模式来观察所用驱动的结果。
   protected boolean useColumnLabel = true;
+
+  //配置全局性的cache开关
   protected boolean cacheEnabled = true;
+
+  /**
+   * 指定当结果集中值为 null 的时候是否调用映射对象的 setter（map 对象时为 put）方法，
+   * 这对于有 Map.keySet() 依赖或 null 值初始化的时候是有用的。
+   *     注意基本类型（int、boolean等）是不能设置成 null 的
+   */
   protected boolean callSettersOnNulls;
   protected boolean useActualParamName = true;
   protected boolean returnInstanceForEmptyRow;
@@ -118,12 +151,27 @@ public class Configuration {
   protected boolean nullableOnForEach;
   protected boolean argNameBasedConstructorAutoMapping;
 
+  //指定 MyBatis 增加到日志名称的前缀。
   protected String logPrefix;
+  //指定 MyBatis 所用日志的具体实现，未指定时将自动查找
   protected Class<? extends Log> logImpl;
   protected Class<? extends VFS> vfsImpl;
   protected Class<?> defaultSqlProviderType;
+
+  /**
+   * MyBatis 利用本地缓存机制（Local Cache）防止循环引用（circular references）和加速重复嵌套查询。
+   *     默认值为 SESSION，这种情况下会缓存一个会话中执行的所有查询。
+   *     若设置值为 STATEMENT，本地会话仅用在语句执行上，对相同 SqlSession 的不同调用将不会共享数据
+   */
   protected LocalCacheScope localCacheScope = LocalCacheScope.SESSION;
+
+  /**
+   * 当没有为参数提供特定的 JDBC 类型时，为空值指定 JDBC 类型。
+   *     某些驱动需要指定列的 JDBC 类型，多数情况直接用一般类型即可，比如 NULL、VARCHAR 或 OTHER。
+   */
   protected JdbcType jdbcTypeForNull = JdbcType.OTHER;
+
+  //指定哪个对象的方法触发一次延迟加载
   protected Set<String> lazyLoadTriggerMethods = new HashSet<>(
       Arrays.asList("equals", "clone", "hashCode", "toString"));
   protected Integer defaultStatementTimeout;
@@ -150,15 +198,30 @@ public class Configuration {
   protected Class<?> configurationFactory;
 
   protected final MapperRegistry mapperRegistry = new MapperRegistry(this);
+
+
+  // 对应mybatis-config.xml中的<Plugins>信息
   protected final InterceptorChain interceptorChain = new InterceptorChain();
+
+  /**
+   * 重点:  自定义枚举映射的关键地方???
+   *
+   * 类型处理器注册对象。在构建TypeHandlerRegistry对象的时候，便将类型注册了进去。
+   * 类型处理器TypeHandlerRegistry简单点就是用于处理javaType与jdbcType之间的类型转换用的处理器，
+   * Mybatis针对诸多Java类型与数据库类型进行了匹配处理。
+   */
   protected final TypeHandlerRegistry typeHandlerRegistry = new TypeHandlerRegistry(this);
   protected final TypeAliasRegistry typeAliasRegistry = new TypeAliasRegistry();
   protected final LanguageDriverRegistry languageRegistry = new LanguageDriverRegistry();
 
+  // 对应mybatis-config.xml中的<Mappers>标签
+  // key: :xxxMapper.xml文件中每个CRUD节点对应的Java方法全路径 e.g:com.project.dao.getInfoByAge
+  // value: MappedStatement类,存储着key对应的CRUD节点信息
   protected final Map<String, MappedStatement> mappedStatements = new StrictMap<MappedStatement>(
       "Mapped Statements collection")
           .conflictMessageProducer((savedValue, targetValue) -> ". please check " + savedValue.getResource() + " and "
               + targetValue.getResource());
+
   protected final Map<String, Cache> caches = new StrictMap<>("Caches collection");
   protected final Map<String, ResultMap> resultMaps = new StrictMap<>("Result Maps collection");
   protected final Map<String, ParameterMap> parameterMaps = new StrictMap<>("Parameter Maps collection");
@@ -699,6 +762,7 @@ public class Configuration {
       BoundSql boundSql) {
     ParameterHandler parameterHandler = mappedStatement.getLang().createParameterHandler(mappedStatement,
         parameterObject, boundSql);
+    // 用拦截器链进行拦截
     return (ParameterHandler) interceptorChain.pluginAll(parameterHandler);
   }
 
@@ -706,6 +770,7 @@ public class Configuration {
       ParameterHandler parameterHandler, ResultHandler resultHandler, BoundSql boundSql) {
     ResultSetHandler resultSetHandler = new DefaultResultSetHandler(executor, mappedStatement, parameterHandler,
         resultHandler, boundSql, rowBounds);
+    // 用拦截器链进行拦截
     return (ResultSetHandler) interceptorChain.pluginAll(resultSetHandler);
   }
 
@@ -713,6 +778,7 @@ public class Configuration {
       Object parameterObject, RowBounds rowBounds, ResultHandler resultHandler, BoundSql boundSql) {
     StatementHandler statementHandler = new RoutingStatementHandler(executor, mappedStatement, parameterObject,
         rowBounds, resultHandler, boundSql);
+    // 用拦截器链进行拦截
     return (StatementHandler) interceptorChain.pluginAll(statementHandler);
   }
 
@@ -733,6 +799,7 @@ public class Configuration {
     if (cacheEnabled) {
       executor = new CachingExecutor(executor);
     }
+    // 用拦截器链进行拦截
     return (Executor) interceptorChain.pluginAll(executor);
   }
 

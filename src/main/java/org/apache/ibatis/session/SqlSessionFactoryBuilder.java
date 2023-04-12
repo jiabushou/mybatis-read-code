@@ -74,8 +74,17 @@ public class SqlSessionFactoryBuilder {
     return build(inputStream, null, properties);
   }
 
+  /**
+   * [B.2]
+   * 与之相类似的是inputstrema换成了reader,这两个函数都是同理,都是最终用来构建配置文件,形成sqlsessionfactory
+   * @param inputStream 指向了配置文件
+   * @param environment 环境
+   * @param properties 用于配置文件向其它properties取值
+   * @return
+   */
   public SqlSessionFactory build(InputStream inputStream, String environment, Properties properties) {
     try {
+      // xmlconfigbuilder就是对配置文件的封装
       XMLConfigBuilder parser = new XMLConfigBuilder(inputStream, environment, properties);
       return build(parser.parse());
     } catch (Exception e) {

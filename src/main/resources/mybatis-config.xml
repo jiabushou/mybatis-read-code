@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE configuration
+  PUBLIC "-//mybatis.org//DTD Config 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-config.dtd">
+<configuration>
+
+  <settings>
+    <setting name="logImpl" value="STDOUT_LOGGING"/>
+  </settings>
+
+  <!--mybatis拦截器配置-->
+  <plugins>
+    <plugin interceptor="org.apache.ibatis.zlearn.interceptor.Test1Interceptor"></plugin>
+  </plugins>
+
+  <!--<plugin interceptor="org.apache.ibatis.zlearn.interceptor.Test2Interceptor"></plugin>-->
+  <!--<plugin interceptor="org.apache.ibatis.zlearn.interceptor.Test3Interceptor"></plugin>-->
+  <!--<plugin interceptor="org.apache.ibatis.zlearn.interceptor.Test4Interceptor"></plugin>-->
+
+
+  <!--环境配置-->
+  <environments default="development">
+    <environment id="development">
+      <transactionManager type="JDBC"/>
+      <dataSource type="POOLED">
+        <property name="driver" value="com.mysql.cj.jdbc.Driver"/>
+        <property name="url" value="jdbc:mysql://localhost:3306/learn_for_mybatis"/>
+        <property name="username" value="root"/>
+        <property name="password" value="n871293a123"/>
+      </dataSource>
+    </environment>
+  </environments>
+
+  <mappers>
+    <mapper resource="org/apache/ibatis/zlearn/dao/StudentMapper.xml"/>
+  </mappers>
+
+</configuration>

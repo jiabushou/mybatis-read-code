@@ -42,9 +42,12 @@ public class PreparedStatementHandler extends BaseStatementHandler {
     super(executor, mappedStatement, parameter, rowBounds, resultHandler, boundSql);
   }
 
+  // [D.3]
   @Override
   public int update(Statement statement) throws SQLException {
     PreparedStatement ps = (PreparedStatement) statement;
+    // 原始底层,jdbc的方法
+    // [G.4]
     ps.execute();
     int rows = ps.getUpdateCount();
     Object parameterObject = boundSql.getParameterObject();
@@ -59,10 +62,17 @@ public class PreparedStatementHandler extends BaseStatementHandler {
     ps.addBatch();
   }
 
+  // [D.3]
   @Override
   public <E> List<E> query(Statement statement, ResultHandler resultHandler) throws SQLException {
     PreparedStatement ps = (PreparedStatement) statement;
-    ps.execute();
+    // 原始底层,jdbc的方法 为什么不执行executeQuery,这样才能拿到其返回值resultset
+    // executQuery会返回bool值, true表明有resultSet, false则表明没有
+    // 经过调试,此处返回的是true
+    // [G.4]
+    boolean executeResult = ps.execute();
+    // 调用结果处理器
+    // [D.4]
     return resultSetHandler.handleResultSets(ps);
   }
 
@@ -79,6 +89,8 @@ public class PreparedStatementHandler extends BaseStatementHandler {
     if (mappedStatement.getKeyGenerator() instanceof Jdbc3KeyGenerator) {
       String[] keyColumnNames = mappedStatement.getKeyColumns();
       if (keyColumnNames == null) {
+        // 原生jdbc操作 通过connection创建statement
+        // [G.2]
         return connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
       } else {
         return connection.prepareStatement(sql, keyColumnNames);
@@ -92,8 +104,10 @@ public class PreparedStatementHandler extends BaseStatementHandler {
     }
   }
 
+  // [D.2]
   @Override
   public void parameterize(Statement statement) throws SQLException {
+    // [E.1]
     parameterHandler.setParameters((PreparedStatement) statement);
   }
 

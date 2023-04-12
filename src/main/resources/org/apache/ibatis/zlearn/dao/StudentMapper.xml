@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="org.apache.ibatis.zlearn.dao.StudentMapper" >
+
+  <resultMap id="BaseResultMap" type="org.apache.ibatis.zlearn.dao.Student" >
+    <id column="id" property="id" jdbcType="INTEGER" />
+    <result column="age" property="age" jdbcType="INTEGER" />
+    <result column="specific_class" property="specificClass" jdbcType="VARCHAR" />
+    <result column="sex" property="sex" jdbcType="INTEGER"/>
+  </resultMap>
+
+  <select id="getSpecificStudentInfo" resultMap="BaseResultMap">
+    select
+        id,
+        age,
+        specific_class,
+        sex
+    from
+        student
+    where
+        age = #{age, jdbcType=INTEGER},
+    and
+        sex = #{sex, jdbcType=INTEGER}
+  </select>
+
+
+  <select id="getStudentInfoByParams" resultMap="BaseResultMap">
+    select
+      id,
+      age,
+      specific_class,
+      sex
+    from
+      student
+    where
+        age = #{age, jdbcType=INTEGER}
+    and
+        sex = #{sex, jdbcType=INTEGER}
+  </select>
+</mapper>

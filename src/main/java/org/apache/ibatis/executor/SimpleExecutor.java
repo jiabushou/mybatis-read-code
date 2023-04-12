@@ -16,6 +16,7 @@
 package org.apache.ibatis.executor;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.Collections;
@@ -47,6 +48,7 @@ public class SimpleExecutor extends BaseExecutor {
       Configuration configuration = ms.getConfiguration();
       StatementHandler handler = configuration.newStatementHandler(this, ms, parameter, RowBounds.DEFAULT, null, null);
       stmt = prepareStatement(handler, ms.getStatementLog());
+      // [C.6]
       return handler.update(stmt);
     } finally {
       closeStatement(stmt);
@@ -59,9 +61,13 @@ public class SimpleExecutor extends BaseExecutor {
     Statement stmt = null;
     try {
       Configuration configuration = ms.getConfiguration();
+      // 创建StatementHandler
+      // [C.2]
       StatementHandler handler = configuration.newStatementHandler(wrapper, ms, parameter, rowBounds, resultHandler,
           boundSql);
+      // 执行预编译 先预编译,然后将值设置进去 执行完prepareStatement后,sql语句就生成了,且不可变
       stmt = prepareStatement(handler, ms.getStatementLog());
+      // [C.6]
       return handler.query(stmt, resultHandler);
     } finally {
       closeStatement(stmt);
@@ -86,8 +92,14 @@ public class SimpleExecutor extends BaseExecutor {
 
   private Statement prepareStatement(StatementHandler handler, Log statementLog) throws SQLException {
     Statement stmt;
+    // [C.3]
+    //原生JDBC操作 创建connection
     Connection connection = getConnection(statementLog);
+    // 进行预编译操作
+    // [C.4]
     stmt = handler.prepare(connection, transaction.getTimeout());
+    // 会调用setParameters方法设置参数
+    // [C.5]
     handler.parameterize(stmt);
     return stmt;
   }

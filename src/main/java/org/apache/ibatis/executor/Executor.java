@@ -34,11 +34,40 @@ public interface Executor {
 
   ResultHandler NO_RESULT_HANDLER = null;
 
+  /**
+   * insert,delete,update均调用此
+   * @param ms
+   * @param parameter
+   * @return
+   * @throws SQLException
+   */
   int update(MappedStatement ms, Object parameter) throws SQLException;
 
+  /**
+   * select方法调用此  方法1
+   * @param ms
+   * @param parameter
+   * @param rowBounds
+   * @param resultHandler
+   * @param cacheKey
+   * @param boundSql
+   * @return
+   * @param <E>
+   * @throws SQLException
+   */
   <E> List<E> query(MappedStatement ms, Object parameter, RowBounds rowBounds, ResultHandler resultHandler,
       CacheKey cacheKey, BoundSql boundSql) throws SQLException;
 
+  /**
+   * 方法2
+   * @param ms
+   * @param parameter 如果参数数量为1,则为对应的数据类型;如果参数数量是对象,则为paramMap(继承HashMap,没有太大变化)
+   * @param rowBounds
+   * @param resultHandler
+   * @return
+   * @param <E>
+   * @throws SQLException
+   */
   <E> List<E> query(MappedStatement ms, Object parameter, RowBounds rowBounds, ResultHandler resultHandler)
       throws SQLException;
 

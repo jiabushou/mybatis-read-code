@@ -35,9 +35,46 @@ import org.apache.ibatis.session.Configuration;
 public class BoundSql {
 
   private final String sql;
+
+  /**
+   * 采用#{var}的形式来引用变量时，其中的变量会在解析Mapper.xml文件中的语句时，就被替换成占位符“？”，
+   * 同时通过ParameterMapping类记录对应的变量信息。在真正执行对应语句的时候回传递真实的参数。
+   * 根据parameterMapping信息给ParameterStatement设置参数。
+   *
+   * parameterMapping-->ParameterStatement
+   *
+   * 注:Criteria跟普通对象时parameterMappings似乎不一样,待补充
+   */
   private final List<ParameterMapping> parameterMappings;
+
+  /**
+   * 当上传不同参数时,该对象的类型不同  (个人理解:下述的结论应该是要看源码中这个属性设置的地方的逻辑总结出来的)
+   *
+   * 若上传一个参数对象时:为该参数的类型
+   * 若上传多个参数对象时:为ParamMap对象,由于我们使用了@Param注解，故可以使用注解的key，也可以使用param1取出变量。
+   * 若上传的为Criteria对象时:也是为该对象的类型，但是获取对象的方法又不相同。
+   *
+   *
+   * 有时会发现同个参数，这个类里拷贝了两份,
+   * 实现关键代码
+   * 1. org.apache.ibatis.reflection.ParamNameResolver#getNamedParams(java.lang.Object[])
+   * 2. org.apache.ibatis.binding.MapperMethod#executeForMany(org.apache.ibatis.session.SqlSession, java.lang.Object[])
+   * 但这个值其实不影响，因为设置sql中的参数时是以上面的parameterMappings为准进行设置,parameterObject可多但不可少
+   *
+   * 注意：如果真实传递进来的参数在TypeHandlerRegistry对象中声明的话，则使用真实传递进来的参数作为真实的变量名。(没懂!!!)
+   */
   private final Object parameterObject;
+
+  /**
+   * 若是使用Criteria对象时的sql，那么在additionalParameters中便有值 没懂(???)
+   * 网上的例子:当是Criteria对象时,key:"_frch_criterion_1"
+   */
   private final Map<String, Object> additionalParameters;
+
+  /**
+   * 相当于一个工具类,Mybatis在 sql参数设置 和 结果集映射 里经常使用到这个对象
+   * (没懂???)
+   */
   private final MetaObject metaParameters;
 
   public BoundSql(Configuration configuration, String sql, List<ParameterMapping> parameterMappings,

@@ -41,7 +41,15 @@ public abstract class BaseStatementHandler implements StatementHandler {
   protected final Configuration configuration;
   protected final ObjectFactory objectFactory;
   protected final TypeHandlerRegistry typeHandlerRegistry;
+
+  /**
+   * 重点:mybatis自定义拦截器允许拦截的类
+   */
   protected final ResultSetHandler resultSetHandler;
+
+  /**
+   * 重点:mybatis自定义拦截器允许拦截的类
+   */
   protected final ParameterHandler parameterHandler;
 
   protected final Executor executor;
@@ -67,7 +75,9 @@ public abstract class BaseStatementHandler implements StatementHandler {
 
     this.boundSql = boundSql;
 
+    // 重要:置parameterHandler
     this.parameterHandler = configuration.newParameterHandler(mappedStatement, parameterObject, boundSql);
+    // 重要:设置resultSetHandler 传入执行器,parameterHandler
     this.resultSetHandler = configuration.newResultSetHandler(executor, mappedStatement, rowBounds, parameterHandler,
         resultHandler, boundSql);
   }
@@ -82,11 +92,13 @@ public abstract class BaseStatementHandler implements StatementHandler {
     return parameterHandler;
   }
 
+  // [D.1]
   @Override
   public Statement prepare(Connection connection, Integer transactionTimeout) throws SQLException {
     ErrorContext.instance().sql(boundSql.getSql());
     Statement statement = null;
     try {
+      // 方法里执行原生jdb操作进行预编译
       statement = instantiateStatement(connection);
       setStatementTimeout(statement, transactionTimeout);
       setFetchSize(statement);

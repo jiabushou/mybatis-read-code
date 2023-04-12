@@ -58,11 +58,23 @@ public class DefaultParameterHandler implements ParameterHandler {
     return parameterObject;
   }
 
+  /**
+   * [E.1]
+   *
+   * 从boundSql中获取参数信息,设置到?标志当中   即:往预编译的sql塞入参数
+   *
+   * 根据这个方法设置参数的代码可得出在自定义mybatis拦截器时要注意的地方：
+   * boundsql中的parametermappings的顺序要和bounsql中sql参数的顺序对应
+   * boundsql中的paramterobject只要满足能根据parametermappings中的property找到对应的值即可
+   *
+   * @param ps
+   */
   @Override
   public void setParameters(PreparedStatement ps) {
     ErrorContext.instance().activity("setting parameters").object(mappedStatement.getParameterMap().getId());
     List<ParameterMapping> parameterMappings = boundSql.getParameterMappings();
     if (parameterMappings != null) {
+      // 入参的信息以boundsql中的parametermappings为准
       for (int i = 0; i < parameterMappings.size(); i++) {
         ParameterMapping parameterMapping = parameterMappings.get(i);
         if (parameterMapping.getMode() != ParameterMode.OUT) {
@@ -75,6 +87,7 @@ public class DefaultParameterHandler implements ParameterHandler {
           } else if (typeHandlerRegistry.hasTypeHandler(parameterObject.getClass())) {
             value = parameterObject;
           } else {
+            // 关键代码: MetaObject是如何根据属性名propertyName从parameterObject中获取数值的
             MetaObject metaObject = configuration.newMetaObject(parameterObject);
             value = metaObject.getValue(propertyName);
           }
@@ -84,6 +97,7 @@ public class DefaultParameterHandler implements ParameterHandler {
             jdbcType = configuration.getJdbcTypeForNull();
           }
           try {
+            // 关键代码:将参数的实际值设置进sql的占位符当中 会发现本质就是调用preparestatement.setxxx方法 即:原生的Jdbc方法
             typeHandler.setParameter(ps, i + 1, value, jdbcType);
           } catch (TypeException | SQLException e) {
             throw new TypeException("Could not set parameters for mapping: " + parameterMapping + ". Cause: " + e, e);

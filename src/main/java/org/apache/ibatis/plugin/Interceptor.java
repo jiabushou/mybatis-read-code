@@ -25,6 +25,7 @@ public interface Interceptor {
   Object intercept(Invocation invocation) throws Throwable;
 
   default Object plugin(Object target) {
+    // 如果入参对象会被当前拦截器拦截, 则返回代理类,否则返回入参对象本身
     return Plugin.wrap(target, this);
   }
 

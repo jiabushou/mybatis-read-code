@@ -23,6 +23,20 @@ package org.apache.ibatis.mapping;
  */
 public interface SqlSource {
 
+  /**
+   * 其实现主要关注以下三个
+   * StaticSqlSource,RawSqlSource,DynamicSqlSource
+   * getBoundSql的实现可以将mybatis特有的sql格式转化成PrepareStatement(注:它并不是mybatis允许拦截的四个类中的任何一个)直接执行的sql
+   *
+   * StaticSqlSource：最终静态SQL语句的封装，其他类型的SqlSource最终都委托给StaticSqlSource
+   * RawSqlSource：原始静态SQL语句的封装，在加载时就已经确定了SQL语句，比动态SQL语句要快，因为不需要运行时解析SQL节点
+   * DynamicSqlSource：动态SQL语句的封装，在运行时需要根据参数处理if等标签或者${} SQL拼接之后才能生成最后要执行的静态SQL语句
+   * ProviderSqlSource：当SQL语句通过指定的类和方法获取时(使用@XXXProvider注解)，需要使用本类，它会通过反射调用相应的方法得到SQL语句
+   *
+   * 表示动态生成的SQL语句以及相应的参数信息。
+   * @param parameterObject
+   * @return
+   */
   BoundSql getBoundSql(Object parameterObject);
 
 }
